@@ -155,3 +155,59 @@ npm run build-storybook
 2. 在 `src/stories` 中为组件编写/更新 stories，描述典型用法和边界情况。
 3. 启动 `npm run storybook`，实时查看组件效果，调整 API 与样式。
 4. 通过 `npm run build` 打包出标准的组件库产物（ES + UMD），供业务项目或外部应用引用。
+
+---
+
+### 测试示例与说明
+
+本项目使用 **Vitest + `@storybook/addon-vitest` + Playwright** 对 Storybook 中的 stories 进行测试。相关配置位于：
+
+- `vite.config.js` 中的 `test.projects[0]`，名称为 `storybook`
+- `.storybook/vitest.setup.js`：为 Storybook + Vitest 做必要的测试运行环境配置（如全局 mock、扩展等）
+
+#### 测试命令
+
+在项目根目录下执行：
+
+```bash
+npm run test:storybook
+```
+
+该命令等价于：
+
+```bash
+vitest --project storybook
+```
+
+会使用 `vite.config.js` 中的 `storybookTest` 插件，自动查找并运行为 stories 编写的测试。
+
+#### 测试用例示例（基于 Storybook）
+
+下面是一个示意性的测试用例（文件如 `src/stories/Button.test.ts`），展示如何对 `Button` 的 Story 进行测试（示例仅作文档说明，实际文件名/路径可根据需要调整）：
+
+```ts
+import { test, expect } from 'vitest'
+import { composeStories } from '@storybook/testing-vue3'
+import * as stories from './Button.stories'
+
+const { Primary } = composeStories(stories)
+
+test('BaseButton primary 渲染正确', async () => {
+  const wrapper = await Primary.mount()
+
+  expect(wrapper.text()).toContain('Primary')
+  expect(wrapper.find('button').classes()).toContain('base-button--primary')
+})
+```
+
+通过 `@storybook/testing-vue3` 的 `composeStories`，可以直接复用 stories 中已经配置好的 props、decorators 等，避免在测试中重复构造场景。
+
+#### 编写你自己的测试
+
+1. 为组件编写或完善 Storybook stories（`src/stories/*.stories.js` 或 `.tsx/.ts`）。
+2. 在相同目录下新增对应的测试文件，例如：
+   - `Button.stories.js` ↔ `Button.test.ts`
+3. 在测试文件中：
+   - 使用 `composeStories` 或 `composeStory` 复用 stories
+   - 使用 `@storybook/test-runner` 提供的工具（如需要）做更高级的浏览器级测试
+4. 运行 `npm run test:storybook`，确保所有 story 级测试通过。

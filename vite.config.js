@@ -32,27 +32,35 @@ export default defineConfig({
     }
   },
   test: {
-    projects: [{
-      extends: true,
-      plugins: [
-        // The plugin will run tests for the stories defined in your Storybook config
-        // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-        storybookTest({
-          configDir: path.join(dirname, '.storybook')
-        })
-      ],
-      test: {
-        name: 'storybook',
-        browser: {
-          enabled: true,
-          headless: true,
-          provider: playwright({}),
-          instances: [{
-            browser: 'chromium'
-          }]
-        },
-        setupFiles: ['.storybook/vitest.setup.js']
+    projects: [
+      // 单元测试：Node 环境，不依赖 Playwright，npm run test 默认跑这个
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/lib/**/*.spec.js', 'src/lib/**/*.test.js'],
+          environment: 'happy-dom'
+        }
+      },
+      // Storybook 测试：浏览器环境，需先 npx playwright install
+      {
+        extends: true,
+        plugins: [
+          storybookTest({
+            configDir: path.join(dirname, '.storybook')
+          })
+        ],
+        test: {
+          name: 'storybook',
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({}),
+            instances: [{ browser: 'chromium' }]
+          },
+          setupFiles: ['.storybook/vitest.setup.js']
+        }
       }
-    }]
+    ]
   }
 });
